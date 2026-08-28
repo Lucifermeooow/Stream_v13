@@ -1,0 +1,25 @@
+name: stream_v13
+description: Stream v13 - mobile RTMP broadcaster
+publish_to: "none"
+
+version: 13.0.0+13
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  rtmp_streaming: 1.0.8
+  wakelock_plus: ^1.2.8
+  permission_handler: ^12.0.1
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
