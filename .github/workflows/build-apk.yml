@@ -1,0 +1,151 @@
+name: Build Stream v13 APK
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # ==============================
+      # 1. Download repository
+      # ==============================
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # ==============================
+      # 2. Java 17
+      # ==============================
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # ==============================
+      # 3. Flutter
+      # ==============================
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # ==============================
+      # 4. Flutter information
+      # ==============================
+      - name: Flutter Doctor
+        run: |
+          flutter --version
+          flutter doctor -v
+
+      # ==============================
+      # 5. Generate Android folder
+      # ==============================
+      - name: Generate Android Project
+        run: |
+          flutter create \
+            --platforms=android \
+            --org com.stream.v13 \
+            --project-name stream_v13 .
+
+      # ==============================
+      # 6. Configure Android
+      # ==============================
+      - name: Configure Android
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("android/app/build.gradle.kts")
+
+          text = path.read_text()
+
+          text = text.replace(
+              "compileSdk = flutter.compileSdkVersion",
+              "compileSdk = 36"
+          )
+
+          text = text.replace(
+              "minSdk = flutter.minSdkVersion",
+              "minSdk = 23"
+          )
+
+          if "compileSdk = 36" not in text:
+              text = text.replace(
+                  "android {",
+                  "android {\n    compileSdk = 36",
+                  1
+              )
+
+          path.write_text(text)
+
+          print("Android configured:")
+          print("compileSdk = 36")
+          print("minSdk = 23")
+          PY
+
+      # ==============================
+      # 7. Get dependencies
+      # ==============================
+      - name: Flutter Pub Get
+        run: |
+          flutter pub get
+
+      # ==============================
+      # 8. Clean
+      # ==============================
+      - name: Flutter Clean
+        run: |
+          flutter clean
+          flutter pub get
+
+      # ==============================
+      # 9. Analyze
+      # ==============================
+      - name: Flutter Analyze
+        run: |
+          flutter analyze
+        continue-on-error: true
+
+      # ==============================
+      # 10. Build APK
+      # ==============================
+      - name: Build Release APK
+        run: |
+          flutter build apk --release
+
+      # ==============================
+      # 11. Verify APK
+      # ==============================
+      - name: Verify APK
+        run: |
+          echo "===================================="
+          echo "STREAM V13 APK"
+          echo "===================================="
+
+          ls -lh build/app/outputs/flutter-apk/
+
+          test -f build/app/outputs/flutter-apk/app-release.apk
+
+          echo ""
+          echo "APK BUILD SUCCESSFUL"
+          echo "===================================="
+
+      # ==============================
+      # 12. Upload APK
+      # ==============================
+      - name: Upload Stream v13 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: stream-v13-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
